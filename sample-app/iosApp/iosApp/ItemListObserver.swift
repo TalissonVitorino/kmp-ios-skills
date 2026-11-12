@@ -16,6 +16,8 @@ final class ItemListObserver: ObservableObject {
         let collector = StateCollector { [weak self] newState in
             Task { @MainActor in self?.state = newState }
         }
+        // `try?` is deliberate: a StateFlow never completes or fails; `collect` only throws
+        // CancellationException when this Task is cancelled in deinit, which is the normal exit.
         collection = Task { try? await viewModel.state.collect(collector: collector) }
     }
 
@@ -27,6 +29,10 @@ final class ItemListObserver: ObservableObject {
     }
 }
 
+// Fragile by design (fixture-grade): without SKIE, Kotlin/Native exposes Flow only through the
+// generated Obj-C protocol `Kotlinx_coroutines_coreFlowCollector` (module prefix + Kotlin FQ name),
+// so a coroutines rename or a Kotlin/Native naming change breaks this. SKIE would replace it
+// with `for await state in viewModel.state`.
 private final class StateCollector: Kotlinx_coroutines_coreFlowCollector {
     private let onState: (ItemListState) -> Void
 
