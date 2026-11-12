@@ -66,3 +66,9 @@ sqldelight {
         }
     }
 }
+
+// Only run real test classes; commonTest helpers (fakes, driver factory) are compiled into the
+// same output and the JUnit4 runner would otherwise try to run them as test classes.
+tasks.withType<Test>().configureEach {
+    include("**/*Test.class")
+}
