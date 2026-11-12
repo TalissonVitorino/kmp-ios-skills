@@ -1,0 +1,16 @@
+import kotlin.Boolean;
+
+CREATE TABLE ItemEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    done INTEGER AS Boolean NOT NULL
+);
+
+selectAll:
+SELECT * FROM ItemEntity ORDER BY rowid;
+
+insertItem:
+INSERT OR REPLACE INTO ItemEntity(id, title, done) VALUES (?, ?, ?);
+
+deleteAll:
+DELETE FROM ItemEntity;
