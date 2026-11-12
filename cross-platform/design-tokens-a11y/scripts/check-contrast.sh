@@ -27,7 +27,10 @@ for f in "$@"; do
     return (la + 0.05) / (lb + 0.05)
   }
   function six(h) { h = tolower(h); sub(/^0x/, "", h); return substr(h, length(h) - 5) }   # drop alpha byte
-  function add(theme, name, hex) { val[theme, name] = six(hex); if (!((name) in seen)) { seen[name] = 1; names[++n] = name } }
+  function add(theme, name, hex,   h) {
+    h = tolower(hex); sub(/^0x/, "", h)
+    if (length(h) == 8 && substr(h, 1, 2) != "ff") warn[++nw] = sprintf("WARN %s: %s has alpha %s (treated as opaque; blend it first)", theme, name, substr(h, 1, 2))
+    val[theme, name] = six(hex); if (!((name) in seen)) { seen[name] = 1; names[++n] = name } }
   function lcfirst(s) { return tolower(substr(s, 1, 1)) substr(s, 2) }
   function check(theme, fg, bg, min,   r, rs) {
     if (!((theme, fg) in val) || !((theme, bg) in val)) return
@@ -39,6 +42,8 @@ for f in "$@"; do
   BEGIN { n = 0 }
   {
     line = $0
+    if (line ~ /^[ \t]*(\/\/|\*|\/\*)/) next
+    parsed = 0
     # Kotlin: val LightColorTokens = AppColorTokens(   ...   name = Color(0xFFRRGGBB),
     if (match(line, /val[ \t]+[A-Za-z]+ColorTokens[ \t]*=/)) {
       blk = line; sub(/^.*val[ \t]+/, "", blk); sub(/ColorTokens.*$/, "", blk); cur = tolower(blk); next
@@ -47,22 +52,27 @@ for f in "$@"; do
       nm = line; sub(/^[ \t]*/, "", nm); sub(/[ \t]*=.*$/, "", nm)
       hx = line; sub(/^.*Color\(/, "", hx); sub(/\).*$/, "", hx); add(cur, nm, hx); kfmt = 1; next
     }
-    if (cur != "" && line ~ /^\)/) cur = ""
+    if (cur != "" && line ~ /^[ \t]*\)[ \t]*$/) { cur = ""; next }
     # Swift: static let name = Color(light: 0xRRGGBB, dark: 0xRRGGBB)
     if (match(line, /(let|var)[ \t]+[A-Za-z0-9_]+[ \t]*=[ \t]*Color\([ \t]*light:[ \t]*0x[0-9A-Fa-f]+,[ \t]*dark:[ \t]*0x[0-9A-Fa-f]+/)) {
       nm = line; sub(/^.*(let|var)[ \t]+/, "", nm); sub(/[ \t]*=.*$/, "", nm)
       l = line; sub(/^.*light:[ \t]*/, "", l); sub(/,.*$/, "", l)
       d = line; sub(/^.*dark:[ \t]*/, "", d); sub(/[^0-9A-Fa-fx].*$/, "", d)
-      add("light", nm, l); add("dark", nm, d); sfmt = 1
+      add("light", nm, l); add("dark", nm, d); sfmt = 1; parsed = 1
     }
+    if (!parsed && line ~ /(^|[^A-Za-z])Color\(/) { unparsed++; if (unparsed <= 5) printf "ERROR %s:%d: looks like a color token but is not parseable (single-line, plain hex required): %s\n", FILE, NR, line }
   }
   END {
+    if (unparsed > 0) { printf "ERROR %s: %d unparseable color line(s); refusing to pass a partial check\n", FILE, unparsed; exit 2 }
     if (n == 0) { printf "ERROR %s: no color tokens found (expected Kotlin AppColorTokens blocks or Swift Color(light:dark:) lines)\n", FILE; exit 2 }
     split("light dark", themes, " ")
     for (t = 1; t <= 2; t++) {
       th = themes[t]; have = 0
       for (i = 1; i <= n; i++) if ((th, names[i]) in val) have = 1
       if (!have) { bad++; printf "FAIL %s: theme missing in %s (both light and dark are required)\n", th, FILE; continue }
+      if (!((th, "background") in val)) { bad++; printf "FAIL %s: background token missing, no pair can be checked\n", th }
+      other = (th == "light") ? "dark" : "light"
+      for (i = 1; i <= n; i++) if (!((th, names[i]) in val) && ((other, names[i]) in val)) { bad++; printf "FAIL %s: token %s missing (defined in %s)\n", th, names[i], other }
       for (i = 1; i <= n; i++) {
         nm = names[i]
         if (nm == "background" || nm ~ /^surface/) continue
@@ -81,6 +91,8 @@ for f in "$@"; do
         check(th, nm, bg, min)
       }
     }
+    if (total == 0) { bad++; printf "FAIL %s: no text/background pair could be checked\n", FILE }
+    for (i = 1; i <= nw; i++) print warn[i]
     printf "%s: %d pair(s) checked, %d failing\n", FILE, total, bad + 0
     exit (bad > 0) ? 1 : 0
   }' "$f")"

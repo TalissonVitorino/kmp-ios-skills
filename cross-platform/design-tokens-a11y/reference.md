@@ -15,6 +15,10 @@ Thresholds (AA): 4.5:1 normal text, 3:1 large text (>= 18pt, or >= 14pt bold) an
 
 Both themes are required; a file with only one is rejected.
 
+**Format requirement:** each token must be a single line with plain hex (`Color(0xFF3D5AFE),`; no `_` separators, no `Color(` split across lines, no computed values). Any other line containing `Color(` is reported and the script exits 2 rather than silently skipping it. Comment lines are ignored. Translucent tokens (alpha != FF) are evaluated as opaque and a WARN is printed.
+
+**Completeness:** a token present in one theme but absent in the other, a theme with no `background`, or a file yielding zero pairs all FAIL (exit 1).
+
 ## Pairing rules (by token name)
 
 | Token | Checked against | Min |

@@ -61,5 +61,15 @@ expect 2 "no such file"                     "missing file is exit 2"            
 out="$(bash "$S" 2>&1)"; rc=$?
 if [ $rc = 2 ] && [[ "$out" == *usage* ]]; then pass=$((pass+1)); echo "ok   - no args prints usage, exit 2"; else fail=$((fail+1)); echo "FAIL - no args ($rc: $out)"; fi
 
+# --- No silent false-greens ---
+expect 1 "FAIL dark: token link missing (defined in light)" "token defined only in light is rejected"      -- "$FX/light-only-token.kt"
+expect 1 "FAIL dark: background token missing"              "theme without background is rejected"        -- "$FX/no-dark-background.kt"
+expect 1 "no text/background pair could be checked"         "zero checked pairs is rejected"              -- "$FX/only-background.kt"
+expect 2 "not parseable"                                    "underscore hex literal => exit 2"            -- "$FX/unparseable-underscore.kt"
+expect 2 "not parseable"                                    "Color( split over two lines => exit 2"       -- "$FX/unparseable-split.kt"
+expect 2 "not parseable"                                    "unparseable Swift Color line => exit 2"      -- "$FX/unparseable-swift.swift"
+expect 0 "0 failing"                                        "indented closing paren does not leak a block" -- "$FX/indented-close.kt"
+expect 0 "WARN light: onBackground has alpha 80"            "translucent token warns"                     -- "$FX/translucent.kt"
+
 echo; echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

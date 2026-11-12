@@ -1,6 +1,6 @@
 ---
 name: design-tokens-a11y
-description: Use when choosing or defining colors, building or editing a theme, adding or changing a color token, or reviewing UI color in a Compose (Kotlin) or SwiftUI app. Picks AA-safe text/background pairs (WCAG 4.5:1 normal text, 3:1 large text) for BOTH light and dark themes and for pressed/disabled states, then enforces them with a script that reads Theme.kt and Theme.swift and fails if any pair misses AA in any theme. Triggers - "pick a primary color", "add a color token", "dark theme palette", "is this contrast ok", "brand color on white", a new Color(0x...) or Color(light:dark:) line.
+description: Use when choosing or defining colors, building or editing a theme, adding or changing a color token, or reviewing UI color in a Compose (Kotlin) or SwiftUI app, for WCAG AA contrast in light and dark mode and pressed/disabled states. Triggers - "pick a primary color", "add a color token", "dark theme palette", "is this contrast ok", "brand color on white", a new Color(0x...) or Color(light:dark:) line.
 ---
 
 # Design tokens a11y
@@ -34,7 +34,7 @@ Know what already passes before changing anything. Kotlin and Swift files must s
 
 ### 3. Add the tokens, then run the gate
 
-Add the token to both platform files, then run the script on both. Exit `0` = every pair passes in every theme. Exit `1` = at least one fails; the output names the theme, token, hex values and ratio. Exit `2` = the file could not be parsed or does not exist.
+Add the token to both platform files, then run the script on both. Exit `0` = every pair passes in every theme. Exit `1` = at least one fails; the output names the theme, token, hex values and ratio. Also exit `1`: a token defined in only one theme, a theme without `background`, or zero checkable pairs. Exit `2` = the file does not exist, has no tokens, or contains a `Color(` line the parser cannot read (it refuses to pass a partial check). Alpha != FF prints a WARN.
 
 ```
 FAIL dark: primary (#3d5afe) on background (#121212) = 3.65:1, needs 4.5:1
