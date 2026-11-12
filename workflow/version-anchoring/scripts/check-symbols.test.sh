@@ -23,25 +23,30 @@ expect() {
   fi
 }
 
-[ -f "$CATALOG" ] && [ -f "$RESOLVED" ] || { echo "fixtures missing"; exit 2; }
+# Expected versions come from the live files, so a bump does not break the tests.
+toml_ver() { sed -n "s/^$1[ ]*=[ ]*\"\\([^\"]*\\)\".*/\\1/p" "$CATALOG" | head -1; }
+KTOR="$(toml_ver ktor)"; MOCKK="$(toml_ver mockk)"; KOTLIN="$(toml_ver kotlin)"
+VI="$(grep -A8 '"viewinspector"' "$RESOLVED" | sed -n 's/.*"version" *: *"\([^"]*\)".*/\1/p' | head -1)"
+
+[ -f "$CATALOG" ] && [ -f "$RESOLVED" ] && [ -n "$KTOR$MOCKK$KOTLIN$VI" ] || { echo "fixtures missing"; exit 2; }
 
 # --- Gradle, real catalog ---
-expect 0 "pinned at 3.6.1" "gradle: real module+version passes"        -- gradle "$CATALOG" io.ktor:ktor-client-core 3.6.1
-expect 0 "pinned at 3.6.1" "gradle: lookup by catalog alias"           -- gradle "$CATALOG" ktor-client-core
-expect 0 "pinned at 3.6.1" "gradle: lookup by dotted accessor"         -- gradle "$CATALOG" ktor.client.core
-expect 0 "1.14.12"         "gradle: version.ref via other table row"   -- gradle "$CATALOG" io.mockk:mockk 1.14.12
+expect 0 "pinned at $KTOR" "gradle: real module+version passes"        -- gradle "$CATALOG" io.ktor:ktor-client-core "$KTOR"
+expect 0 "pinned at $KTOR" "gradle: lookup by catalog alias"           -- gradle "$CATALOG" ktor-client-core
+expect 0 "pinned at $KTOR" "gradle: lookup by dotted accessor"         -- gradle "$CATALOG" ktor.client.core
+expect 0 "$MOCKK"         "gradle: version.ref via other table row"   -- gradle "$CATALOG" io.mockk:mockk "$MOCKK"
 expect 0 "managed by a BOM" "gradle: BOM-managed lib passes w/o version" -- gradle "$CATALOG" androidx.compose.ui:ui
-expect 0 "2.4.21"          "gradle: plugin id is checked too"          -- gradle "$CATALOG" org.jetbrains.kotlin.multiplatform 2.4.21
-expect 1 "not 3.5.0"       "gradle: wrong version fails"               -- gradle "$CATALOG" io.ktor:ktor-client-core 3.5.0
+expect 0 "$KOTLIN"          "gradle: plugin id is checked too"          -- gradle "$CATALOG" org.jetbrains.kotlin.multiplatform "$KOTLIN"
+expect 1 "not 0.0.1"       "gradle: wrong version fails"               -- gradle "$CATALOG" io.ktor:ktor-client-core 0.0.1
 expect 1 "not declared"    "gradle: hallucinated artifact fails"       -- gradle "$CATALOG" io.ktor:ktor-client-fakecache 3.6.1
 expect 1 "not declared"    "gradle: slopsquat-style lookalike fails"   -- gradle "$CATALOG" io.ktor:ktor-client-cores
 expect 1 "do not hardcode" "gradle: hardcoding a BOM-managed version fails" -- gradle "$CATALOG" androidx.compose.ui:ui 1.0.0
 
 # --- SwiftPM, real Package.resolved ---
-expect 0 "resolved at 0.10.5" "swiftpm: real identity+version passes"  -- swiftpm "$RESOLVED" viewinspector 0.10.5
-expect 0 "resolved at 0.10.5" "swiftpm: case-insensitive name"         -- swiftpm "$RESOLVED" ViewInspector 0.10.5
-expect 0 "resolved at 0.10.5" "swiftpm: lookup by repo URL"            -- swiftpm "$RESOLVED" https://github.com/nalexn/ViewInspector
-expect 0 "resolved at 0.10.5" "swiftpm: URL with .git suffix"          -- swiftpm "$RESOLVED" https://github.com/nalexn/ViewInspector.git
+expect 0 "resolved at $VI" "swiftpm: real identity+version passes"  -- swiftpm "$RESOLVED" viewinspector "$VI"
+expect 0 "resolved at $VI" "swiftpm: case-insensitive name"         -- swiftpm "$RESOLVED" ViewInspector "$VI"
+expect 0 "resolved at $VI" "swiftpm: lookup by repo URL"            -- swiftpm "$RESOLVED" https://github.com/nalexn/ViewInspector
+expect 0 "resolved at $VI" "swiftpm: URL with .git suffix"          -- swiftpm "$RESOLVED" https://github.com/nalexn/ViewInspector.git
 expect 1 "not 9.9.9"       "swiftpm: wrong version fails"              -- swiftpm "$RESOLVED" ViewInspector 9.9.9
 expect 1 "not resolved"    "swiftpm: package not in Package.resolved fails" -- swiftpm "$RESOLVED" Alamofire 5.9.0
 

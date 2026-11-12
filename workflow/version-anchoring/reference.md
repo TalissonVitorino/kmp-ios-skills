@@ -1,5 +1,10 @@
 # check-symbols.sh reference
 
+## Division of labour
+
+- **Script (`check-symbols.sh`)**: existence of a dependency and equality of its version against the project's pins.
+- **SKILL.md step 3b**: existence of a symbol (class/function) at the pinned version. Manual, via the pinned version's sources jar or SwiftPM checkout.
+
 ```
 check-symbols.sh gradle  <libs.versions.toml> <group:artifact | alias | plugin-id> [version] [--online]
 check-symbols.sh swiftpm <Package.resolved>   <identity | repo URL | repo name>    [version]
@@ -25,5 +30,11 @@ Gradle only. When the symbol is a `group:artifact` that is not in the catalog, q
 
 ## Limits
 
+- Deferred, not implemented: TOML `version = { strictly = ... }` / `{ require = ... }` tables, and a `version.ref` pointing at a missing `[versions]` key, are both currently reported as BOM-managed. SwiftPM pins by branch or revision (no `version`) are reported as "not resolved". The `--online` / `maven_exists` path has no automated test (needs network).
+
 - Verifies the dependency and its pinned version, not that a specific class or function exists in that version. For symbol-level doubt, read the library's source/docs at the pinned version (the `-sources.jar`, or the checked-out SwiftPM package under DerivedData / `.build/checkouts`).
 - Only reads the files you point it at; it does not parse `build.gradle.kts` literals or `Package.swift` ranges.
+
+## Maintaining the checker
+
+`scripts/check-symbols.test.sh` runs the checker against the sample app's real pins (expected versions are derived from those files) plus small fixtures. Run it after changing the script. The repo-wide `scripts/check-versions.sh` audits whether pins have fallen *behind* Maven; this skill checks whether a claimed pin is *real*. They are complementary.

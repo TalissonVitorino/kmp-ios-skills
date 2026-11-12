@@ -33,15 +33,30 @@ Write down, in the conversation, the handful of pins relevant to the task (for e
 
 ### 3. Verify before you emit
 
-For each dependency and version your code will rely on, run the checker. Do not write the code until it exits 0.
+For each dependency and version your code will rely on, run the checker. Do not write the code until it exits 0. The script lives in this skill's directory; the file arguments are paths in the **project** you are working in.
 
 ```bash
-scripts/check-symbols.sh gradle  gradle/libs.versions.toml io.ktor:ktor-client-core 3.6.1
-scripts/check-symbols.sh gradle  gradle/libs.versions.toml ktor-client-core          # alias works; version optional
-scripts/check-symbols.sh swiftpm path/to/Package.resolved  ViewInspector 0.10.5
+SKILL_DIR=~/.claude/skills/version-anchoring   # wherever this skill is installed
+"$SKILL_DIR/scripts/check-symbols.sh" gradle  gradle/libs.versions.toml io.ktor:ktor-client-core 3.6.1
+"$SKILL_DIR/scripts/check-symbols.sh" gradle  gradle/libs.versions.toml ktor-client-core          # alias works; version optional
+"$SKILL_DIR/scripts/check-symbols.sh" swiftpm path/to/Package.resolved  ViewInspector 0.10.5
 ```
 
-Exit codes: `0` pinned (and matching), `1` not pinned / wrong version / hardcoded over a BOM, `2` usage error. Details and edge cases: [reference.md](reference.md).
+Exit `0` means pinned and matching; non-zero means do not emit (codes and edge cases: [reference.md](reference.md)). The script proves the dependency and version are real. It does not prove a given class or function exists, which is step 3b.
+
+### 3b. Verify the symbol exists in the pinned version
+
+A real, pinned library can still lack the method you are about to call (wrong major version, invented overload). When you are unsure an API exists at the pinned version, read the pinned version's source before emitting the call:
+
+- **Gradle:** find the `-sources.jar` in the cache, then search it.
+  ```bash
+  find ~/.gradle/caches/modules-2/files-2.1/io.ktor/ktor-client-core/3.6.1 -name '*-sources.jar'
+  unzip -p <that-jar> '*.kt' | grep -n 'fun install'      # or unzip -l to list classes
+  ```
+  If no sources jar is cached, run `./gradlew dependencies` to confirm the resolved version, and fetch the sources or read the docs for exactly that version.
+- **SwiftPM:** inspect `.build/checkouts/<package>/` (or the checkout under DerivedData `SourcePackages/checkouts/`), at the version in `Package.resolved`, and `grep` for the symbol.
+
+If the symbol is not found in the pinned version's source, do **not** emit the call. Treat it as a probable hallucination, say so, and offer what the source does provide.
 
 ### 4. Handle a failure — never paper over it
 
@@ -63,7 +78,3 @@ State which pins the code assumes ("written against ktor 3.6.1 from `libs.versio
 - An import's package prefix does not appear in any pinned coordinate.
 - You are "pretty sure" an artifact exists but cannot point to it in the catalog.
 - A user-supplied snippet pulls in a library the catalog lacks (it may be hallucinated too).
-
-## Keeping the checker honest
-
-`scripts/check-symbols.test.sh` exercises the checker against the sample app's real pins plus small fixtures. Run it after changing the script. The repo-wide `scripts/check-versions.sh` audits whether pins have fallen *behind* Maven; this skill checks whether a claimed pin is *real*. They are complementary.
