@@ -38,7 +38,7 @@ The verification block is run in step 3.4 below; paths are relative to the repo 
 ## 3. Capture
 
 1. Find the repo's existing ADR directory (`docs/adr`, `doc/adr`, `docs/decisions`, ...) and reuse it. Only if none exists, create `docs/adr/`. Number files `NNNN-kebab-title.md`, zero-padded, next integer after the highest existing one (`0001` if none). Never renumber.
-2. Copy [templates/adr-template.md](templates/adr-template.md) and fill every section. Keep it to one page: a short Context, one-sentence Decision, a real alternatives table, honest consequences including the downsides. Date: the date the decision was made if known (e.g. the commit date from `git log -1 --format=%F <hash>`), otherwise the writing date from `date +%F`; never present the writing date as the decision date when they differ.
+2. Copy [templates/adr-template.md](templates/adr-template.md) and fill every section. Keep it to one page: a short Context, one-sentence Decision, a real alternatives table, honest consequences including the downsides. Date: the date the decision was made if known (e.g. the commit date from `git log -1 --format=%cs <hash>`), otherwise the writing date from `date +%F`; never present the writing date as the decision date when they differ.
 3. Fill **Platform impact** for each of `commonMain`, `androidMain`, `iosMain`/Xcode, build, and the Swift-facing surface (what Swift sees through the ObjC export; "none" where true). This is the part a generic ADR tool misses. Set `Status: Accepted` if the code already does it, `Proposed` if still being weighed.
 4. **Verify references (mandatory gate).** Run this on EVERY path and commit hash cited, from the repo root. Remove or mark `unknown` anything that fails. Do NOT save the ADR until all pass.
    ```bash

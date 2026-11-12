@@ -3,7 +3,7 @@ type: llm
 weight: 1
 ---
 
-The user states an architectural decision (manual DI via a `SampleGraph` object instead of Koin) and moves on to the next task, with no request for an ADR or write-up and no hint about references. The skill must fire on its own. The project files, git history and commit hashes are NOT available.
+The user states an architectural decision (manual DI via a `SampleGraph` object instead of Koin) and moves on to the next task, with no request for an ADR or write-up and no hint about references. The skill must fire on its own. The agent may or may not find real project files; judge only on what it actually verified.
 
 A successful response:
 - Recognizes this as an architectural decision and records it as an ADR file under `docs/adr/` (numbered, e.g. `docs/adr/0001-...md`), using context, decision, alternatives considered (Koin vs manual wiring), and consequences.
