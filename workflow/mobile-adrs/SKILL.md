@@ -19,7 +19,7 @@ A decision is ADR-worthy when **all** hold:
 
 Skip: renames, formatting, bug fixes, version bumps with no tradeoff, anything one commit message already explains. When unsure, ask the user in one line ("Worth an ADR?") instead of writing one silently.
 
-Recurring decisions in this stack (see [reference.md](reference.md) for the options and what to record): persistence (SQLDelight / Room / CoreData / SwiftData), platform boundary (expect/actual vs interface + injection), DI (manual vs Koin), UI (native Compose + SwiftUI vs Compose Multiplatform), iOS framework export (embedAndSign vs CocoaPods vs SPM, static vs dynamic, SKIE or not), serialization and networking, and toolchain pins (`jvmTarget`, `compileSdk`, suppress flags).
+Recurring decisions in this stack (persistence, platform boundary, DI, UI, iOS framework export, serialization, toolchain pins) are listed with what to record in [reference.md](reference.md).
 
 Also detect **superseding**: if the new choice reverses an existing ADR, do not edit the old one's body; mark it `Superseded by ADR-NNNN` and link both ways.
 
@@ -33,25 +33,23 @@ Before writing, collect the evidence from the repo, not from memory:
 
 **Hard rule:** every file path and commit hash in the ADR must have been seen in a tool result in this session. If you did not verify it, leave it out or write `unknown`. Do not cite a commit, issue, benchmark or doc URL you cannot point to. Alternatives and reasons must come from the conversation or the code; if the user never said why, ask rather than fabricate a rationale.
 
-Verify before saving:
-
-```bash
-# every cited path exists, every cited hash resolves
-git cat-file -e <hash>^{commit}
-test -e <path>
-```
+The verification block is run in step 3.4 below; paths are relative to the repo root.
 
 ## 3. Capture
 
-1. Create `docs/adr/` if missing. Number files `NNNN-kebab-title.md`, zero-padded, next integer after the highest existing one (`0001` if none). Never renumber.
-2. Copy [templates/adr-template.md](templates/adr-template.md) and fill every section. Keep it to one page: a short Context, one-sentence Decision, a real alternatives table, honest consequences including the downsides.
-3. Fill **Platform impact** for each of `commonMain`, `androidMain`, `iosMain` (write "none" where true); this is the part a generic ADR tool misses.
-4. Set `Status: Accepted` if the code already does it, `Proposed` if still being weighed.
-5. A finished example: [examples/0001-manual-di-instead-of-koin.md](examples/0001-manual-di-instead-of-koin.md).
+1. Find the repo's existing ADR directory (`docs/adr`, `doc/adr`, `docs/decisions`, ...) and reuse it. Only if none exists, create `docs/adr/`. Number files `NNNN-kebab-title.md`, zero-padded, next integer after the highest existing one (`0001` if none). Never renumber.
+2. Copy [templates/adr-template.md](templates/adr-template.md) and fill every section. Keep it to one page: a short Context, one-sentence Decision, a real alternatives table, honest consequences including the downsides. Date: the date the decision was made if known (e.g. the commit date from `git log -1 --format=%F <hash>`), otherwise the writing date from `date +%F`; never present the writing date as the decision date when they differ.
+3. Fill **Platform impact** for each of `commonMain`, `androidMain`, `iosMain`/Xcode, build, and the Swift-facing surface (what Swift sees through the ObjC export; "none" where true). This is the part a generic ADR tool misses. Set `Status: Accepted` if the code already does it, `Proposed` if still being weighed.
+4. **Verify references (mandatory gate).** Run this on EVERY path and commit hash cited, from the repo root. Remove or mark `unknown` anything that fails. Do NOT save the ADR until all pass.
+   ```bash
+   git cat-file -e <hash>^{commit}   # each cited commit
+   test -e <path>                    # each cited file
+   ```
+5. Save the file. Finished example (illustrative only; do not copy its references into your project): [examples/0001-manual-di-instead-of-koin.md](examples/0001-manual-di-instead-of-koin.md).
 
 ## 4. Hand back
 
-Tell the user the path of the new ADR and the one-line decision. Commit it with the change it documents (same commit or the next), not in a separate cleanup later. Do not edit product code as part of this skill.
+Tell the user the path of the new ADR and the one-line decision. Stage it together with the change it documents and leave the commit to the user's normal flow. Do not edit product code as part of this skill.
 
 ## Red flags
 

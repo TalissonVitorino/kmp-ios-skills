@@ -1,7 +1,7 @@
 # ADR-NNNN: <short decision title>
 
 - **Status:** Proposed | Accepted | Superseded by ADR-NNNN | Deprecated
-- **Date:** YYYY-MM-DD
+- **Date:** YYYY-MM-DD (decision date if known, else `date +%F`)
 - **Deciders:** <names from the conversation, or "unknown">
 - **Supersedes:** ADR-NNNN (omit if none)
 
@@ -33,6 +33,7 @@ One or two sentences, active voice: "We use X for Y."
 | `commonMain` | <what changes or "none"> |
 | `androidMain` | <...> |
 | `iosMain` / Xcode | <...> |
+| Swift-facing surface | <what Swift sees via the ObjC export: names, suspend/Flow bridging, or "none"> |
 | Build / toolchain | <Gradle, version catalog, Xcode settings, or "none"> |
 
 ## References

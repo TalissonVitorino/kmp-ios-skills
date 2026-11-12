@@ -1,7 +1,7 @@
 # ADR-0001: Wire dependencies manually instead of using Koin
 
 - **Status:** Accepted
-- **Date:** 2026-11-12
+- **Date:** 2026-11-12 (written date; the removal commit is 723b7c1)
 - **Deciders:** unknown
 - **Supersedes:** none
 
@@ -33,6 +33,7 @@ We build the object graph by hand in `SampleGraph.itemListViewModel(...)`, calle
 | `commonMain` | `SampleGraph` object holds the wiring. |
 | `androidMain` | Supplies a `DriverFactory` implementation and calls `SampleGraph`. |
 | `iosMain` / Xcode | Supplies a `DriverFactory` implementation; Swift calls `SampleGraph`. |
+| Swift-facing surface | Swift calls `SampleGraph.itemListViewModel(...)` directly; no container type is exported. |
 | Build / toolchain | Koin entries removed from `sample-app/gradle/libs.versions.toml` and `sample-app/shared/build.gradle.kts`. |
 
 ## References
