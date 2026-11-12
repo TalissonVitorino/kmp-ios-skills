@@ -39,20 +39,24 @@ for f in "$@"; do
     if (r + 0 < min) { bad++; printf "FAIL %s: %s (#%s) on %s (#%s) = %s:1, needs %.1f:1\n", theme, fg, val[theme, fg], bg, val[theme, bg], rs, min }
     else printf "ok   %s: %s on %s = %s:1 (>= %.1f)\n", theme, fg, bg, rs, min
   }
+  function flag(l) { unparsed++; if (unparsed <= 5) printf "ERROR %s:%d: looks like a color token but is not parseable (single-line, plain hex required): %s\n", FILE, NR, l }
   BEGIN { n = 0 }
   {
-    line = $0
+    line = $0; sub(/\r$/, "", line)
     if (line ~ /^[ \t]*(\/\/|\*|\/\*)/) next
     parsed = 0
     # Kotlin: val LightColorTokens = AppColorTokens(   ...   name = Color(0xFFRRGGBB),
     if (match(line, /val[ \t]+[A-Za-z]+ColorTokens[ \t]*=/)) {
-      blk = line; sub(/^.*val[ \t]+/, "", blk); sub(/ColorTokens.*$/, "", blk); cur = tolower(blk); next
+      blk = line; sub(/^.*val[ \t]+/, "", blk); sub(/ColorTokens.*$/, "", blk); cur = tolower(blk)
+      # tokens on the opening line are unsupported: flag instead of dropping them
+      if (line ~ /(^|[^A-Za-z])Color\(/) flag(line)
+      next
     }
     if (cur != "" && match(line, /^[ \t]*[A-Za-z0-9_]+[ \t]*=[ \t]*Color\(0x[0-9A-Fa-f]+\)/)) {
       nm = line; sub(/^[ \t]*/, "", nm); sub(/[ \t]*=.*$/, "", nm)
       hx = line; sub(/^.*Color\(/, "", hx); sub(/\).*$/, "", hx); add(cur, nm, hx); kfmt = 1; next
     }
-    if (cur != "" && line ~ /^[ \t]*\)[ \t]*$/) { cur = ""; next }
+    if (cur != "" && line ~ /^[ \t]*\)[ \t]*(\/\/.*)?$/) { cur = ""; next }
     # Swift: static let name = Color(light: 0xRRGGBB, dark: 0xRRGGBB)
     if (match(line, /(let|var)[ \t]+[A-Za-z0-9_]+[ \t]*=[ \t]*Color\([ \t]*light:[ \t]*0x[0-9A-Fa-f]+,[ \t]*dark:[ \t]*0x[0-9A-Fa-f]+/)) {
       nm = line; sub(/^.*(let|var)[ \t]+/, "", nm); sub(/[ \t]*=.*$/, "", nm)
@@ -60,7 +64,9 @@ for f in "$@"; do
       d = line; sub(/^.*dark:[ \t]*/, "", d); sub(/[^0-9A-Fa-fx].*$/, "", d)
       add("light", nm, l); add("dark", nm, d); sfmt = 1; parsed = 1
     }
-    if (!parsed && line ~ /(^|[^A-Za-z])Color\(/) { unparsed++; if (unparsed <= 5) printf "ERROR %s:%d: looks like a color token but is not parseable (single-line, plain hex required): %s\n", FILE, NR, line }
+    # Scoped: a Color( inside a token block, or a Swift Color(light: that did not parse. Raw palette
+    # vals (val Purple80 = Color(0x..)) and helpers (Color(.systemBackground)) outside blocks are ignored.
+    if (!parsed && ((cur != "" && line ~ /(^|[^A-Za-z])Color\(/) || line ~ /(^|[^A-Za-z])Color\([ \t]*light:/)) flag(line)
   }
   END {
     if (unparsed > 0) { printf "ERROR %s: %d unparseable color line(s); refusing to pass a partial check\n", FILE, unparsed; exit 2 }

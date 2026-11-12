@@ -5,8 +5,9 @@ val LightColorTokens = AppColorTokens(
     primary = Color(0xFF3D5AFE),
   )
 
+val Bad = Color(0xFFFFFFFF)
 val DarkColorTokens = AppColorTokens(
     background = Color(0xFF121212),
     onBackground = Color(0xFFE6E1E5),
     primary = Color(0xFF8C9EFF),
-  )
+)
