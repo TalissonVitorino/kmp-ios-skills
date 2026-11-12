@@ -8,10 +8,17 @@ plugins {
 kotlin {
     compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
 
-    androidTarget()
-    iosX64()
-    iosArm64()
-    iosSimulatorArm64()
+    // Pin bytecode to 17 (matching compileOptions below) instead of the launching JDK's version,
+    // so :androidApp's Robolectric tests can load it on JDK 21.
+    androidTarget { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+    // Static `Shared` framework: Swift does `import Shared`. Xcode builds it through the
+    // embedAndSignAppleFrameworkForXcode run-script phase of iosApp.
+    listOf(iosX64(), iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "Shared"
+            isStatic = true
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {

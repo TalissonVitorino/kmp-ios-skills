@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "sample-app"
 include(":shared")
+include(":androidApp")
