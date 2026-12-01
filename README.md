@@ -1,11 +1,11 @@
 # kmp-ios-skills
 
-**108 agent skills for Kotlin Multiplatform and iOS development.** Built for a KMP + iOS stack where Android is a KMP target — not the other way around.
+**113 agent skills for Kotlin Multiplatform and iOS development.** Built for a KMP + iOS stack where Android is a KMP target — not the other way around.
 
 Every skill is a plain `SKILL.md`: procedural knowledge an agent loads *only when the task calls for it*. Works with Claude Code, Codex, Cursor, Copilot, Gemini and [75+ other agents](https://github.com/vercel-labs/skills#supported-agents) via the `skills` CLI.
 
 ```bash
-# everything (108 skills)
+# everything (113 skills)
 npx skills add TalissonVitorino/kmp-ios-skills
 
 # just one area
@@ -24,10 +24,10 @@ npx skills add TalissonVitorino/kmp-ios-skills/ios/swiftui-expert-skill
 | [`ios/`](ios) | 48 | Swift, SwiftUI, Apple frameworks, security, on-device AI, profiling, App Store |
 | [`kmp/`](kmp) | 15 | Shared layer, DI, Ktor, SQLDelight, iOS framework export, money |
 | [`android/`](android) | 27 | Compose, Gradle/AGP, profiling, Play, CameraX, R8, credentials |
-| [`cross-platform/`](cross-platform) | 14 | Navigation, architecture, security, a11y, i18n, offline-first |
-| [`workflow/`](workflow) | 4 | Feature flow, checkpoints, commit hygiene, pre-merge verification |
+| [`cross-platform/`](cross-platform) | 16 | Navigation, architecture, security, a11y, i18n, offline-first, design tokens, heuristic review |
+| [`workflow/`](workflow) | 7 | Feature flow, checkpoints, refactoring, ADRs, version anchoring, commit hygiene, pre-merge verification |
 
-Prefer per-area installs. Skill *descriptions* are always in the agent's context (that's how routing works) — installing all 108 costs ~8–10k tokens of permanent index. One area costs a fraction of that, and skill *bodies* only load when invoked.
+Prefer per-area installs. Skill *descriptions* are always in the agent's context (that's how routing works) — installing all 113 costs ~8–10k tokens of permanent index. One area costs a fraction of that, and skill *bodies* only load when invoked.
 
 ---
 
@@ -166,6 +166,8 @@ Prefer per-area installs. Skill *descriptions* are always in the agent's context
 | CI/CD (GitHub Actions, Fastlane, signing) | `ci-cd-patterns` |
 | Android secure storage, network config, biometrics | `mobile-security` |
 | Session auto-lock, screen-capture protection | `mobile-session-security` |
+| Color tokens / theming — WCAG AA contrast, light & dark | `design-tokens-a11y` |
+| Review a UI's usability — score 1–5 on Nielsen's heuristics, evidence-based | `heuristic-review` |
 
 ### 🔁 `workflow/`
 
@@ -175,6 +177,9 @@ Prefer per-area installs. Skill *descriptions* are always in the agent's context
 | Checkpoint / restore safety | `mobile-checkpoint` |
 | Ship a branch: prove the suites ran (counts JUnit XML, not `BUILD SUCCESSFUL`), curate the history, push under the developer's own authorship | `prepare-merge-request` |
 | Fix production issues from Sentry (needs the Sentry MCP) | `sentry-fix-issues` |
+| Refactor / tidy code — mobile smells, god ViewModels, extract & simplify | `continuous-refactoring` |
+| Record an architecture decision (ADR) — the WHY, alternatives, consequences | `mobile-adrs` |
+| Anchor dependency versions before coding against a version-dependent API | `version-anchoring` |
 
 ---
 
